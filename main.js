@@ -32,7 +32,7 @@ $$("[data-car]").forEach(box => {
   const TURN = 36, packs = {}, ready = new Map();
   let paint = "red", clean = .5, angle = 0, raf = 0, busy = false, again = false, touched = false;
 
-  const load = name => packs[name] || (packs[name] = fetch("car/" + name + ".bin").then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
+  const load = name => packs[name] || (packs[name] = fetch("car-" + name + ".bin").then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
     const n = new Uint32Array(buf, 0, 1)[0], size = new Uint32Array(buf, 4, n); let at = 4 + n * 4;
     return Array.from(size, s => { const b = new Blob([buf.slice(at, at + s)], { type: "image/webp" }); at += s; return b; });
   }).catch(e => { delete packs[name]; throw e; }));
