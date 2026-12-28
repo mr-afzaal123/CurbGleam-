@@ -23,7 +23,7 @@ const menu = open => {
 };
 burger.addEventListener("click", () => menu(!nav.classList.contains("open")));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { menu(false); burger.focus(); } });
-matchMedia("(min-width: 1001px)").addEventListener("change", () => menu(false));
+matchMedia("(min-width: 1201px)").addEventListener("change", () => menu(false));
 
 /* 3D car: loads after the page is ready, the picture stays if 3D is not available */
 $$("[data-car]").forEach(box => {
