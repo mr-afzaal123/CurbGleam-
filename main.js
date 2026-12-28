@@ -25,57 +25,86 @@ burger.addEventListener("click", () => menu(!nav.classList.contains("open")));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { menu(false); burger.focus(); } });
 matchMedia("(min-width: 1201px)").addEventListener("change", () => menu(false));
 
-/* 3D car: loads after the page is ready, the picture stays if 3D is not available */
+/* The car. It was modelled and lit in 3D once, then saved as pictures, so phones never run a 3D engine.
+   Each .bin file holds one set of WebP pictures: a list of sizes first, then the pictures. Only one or two are unpacked at a time. */
 $$("[data-car]").forEach(box => {
-  const view = $(".car-view", box), canvas = $("canvas", box), range = $("input[type=range]", box), wash = $("[data-wash]", box),
-    note = $(".car-note", box), chips = $$("[data-view]", box), paints = $$("[name=paint]", box);
-  const VIEW = {
-    whole: { yaw: .62, pitch: .2, dist: 1, look: [0, .62, 0] }, front: { yaw: 1.32, pitch: .13, dist: .66, look: [1.2, .6, 0] },
-    wheels: { yaw: .42, pitch: .07, dist: .44, look: [1.35, .42, .5] }, glass: { yaw: .8, pitch: .42, dist: .62, look: [.3, 1.05, 0] }, back: { yaw: -2.2, pitch: .2, dist: .72, look: [-1, .72, 0] }
-  };
-  let car, run = 0;
-  const label = () => { wash.textContent = +range.value > 97 ? "Make it dirty" : "Wash the car"; range.style.setProperty("--v", range.value + "%"); };
-  const go = (to, ms = 2600) => {
-    cancelAnimationFrame(run); const from = +range.value, t0 = performance.now();
-    if (calm) { range.value = to; label(); car && car.clean(to / 100); return; }
-    const step = t => {
-      const k = Math.min(1, (t - t0) / ms), v = from + (to - from) * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
-      range.value = v; label(); car && car.clean(v / 100); if (k < 1) run = requestAnimationFrame(step);
-    };
-    run = requestAnimationFrame(step);
-  };
-  label();
-  const start = async () => {
-    try {
-      const { createCar } = await import("./car.js");
-      const checked = paints.find(p => p.checked);
-      car = createCar(canvas, { calm, color: checked && checked.value, yaw: calm ? .62 : -.35 });
-      car.st.clean = car.st.tClean = range.value / 100; car.view(VIEW.whole);
-      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("on")));
-    } catch (err) { box.classList.add("off"); return; }
+  const view = $(".car-view", box), cv = $("canvas", box), g = cv.getContext("2d"), range = $("input[type=range]", box), wash = $("[data-wash]", box), turn = $("[data-turn]", box);
+  const TURN = 36, packs = {}, ready = new Map();
+  let paint = "red", clean = .5, angle = 0, raf = 0, busy = false, again = false, touched = false;
 
-    /* turn with finger or mouse; vertical swipes still scroll the page */
-    let p = null;
-    view.addEventListener("pointerdown", e => { p = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; car.hold(true); box.classList.add("held"); });
-    addEventListener("pointermove", e => {
-      if (!p || e.pointerId !== p.id) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.v = dx;
-      car.spin(-dx * .0085, e.pointerType === "mouse" ? dy * .004 : 0);
-    });
-    const end = e => { if (p && e.pointerId === p.id) { if (!calm) car.spin(-p.v * .05); p = null; car.hold(false); } };
-    addEventListener("pointerup", end); addEventListener("pointercancel", end);
-    let sy = scrollY;
-    if (!calm) addEventListener("scroll", () => { const d = scrollY - sy; sy = scrollY; if (box.getBoundingClientRect().bottom > 0 && !p) car.spin(d * .0009); }, { passive: true });
-    chips.forEach(c => c.addEventListener("click", () => {
-      chips.forEach(o => o.setAttribute("aria-pressed", o === c)); note.textContent = c.dataset.note; car.view(VIEW[c.dataset.view]);
-      if (c.dataset.view !== "whole" && +range.value < 97) go(100, 1600);
-    }));
-    paints.forEach(i => i.addEventListener("change", () => car.paint(i.value)));
+  const load = name => packs[name] || (packs[name] = fetch("car/" + name + ".bin").then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
+    const n = new Uint32Array(buf, 0, 1)[0], size = new Uint32Array(buf, 4, n); let at = 4 + n * 4;
+    return Array.from(size, s => { const b = new Blob([buf.slice(at, at + s)], { type: "image/webp" }); at += s; return b; });
+  }).catch(e => { delete packs[name]; throw e; }));
+  const unpack = async blob => {
+    if (window.createImageBitmap) return createImageBitmap(blob);
+    const im = new Image(), url = URL.createObjectURL(blob); im.src = url; await im.decode(); URL.revokeObjectURL(url); return im;
   };
-  range.addEventListener("input", () => { cancelAnimationFrame(run); label(); car && car.clean(range.value / 100); });
-  wash.addEventListener("click", () => go(+range.value > 97 ? 0 : 100, +range.value > 97 ? 1400 : 2600));
-  const later = window.requestIdleCallback || (f => setTimeout(f, 200));
-  seen(box, () => later(start, { timeout: 1500 }), "300px");
+  const drop = keep => { for (const [k, im] of ready) { if (ready.size <= keep) break; ready.delete(k); if (im.close) im.close(); } };
+  const picture = async (name, i) => {
+    const k = name + i; let im = ready.get(k);
+    if (!im) { im = await unpack((await load(name))[i]); ready.set(k, im); }
+    return im;
+  };
+  const draw = async () => {
+    if (busy) { again = true; return; } busy = true;
+    try {
+      do {
+        again = false; const a = ((Math.round(angle) % TURN) + TURN) % TURN;
+        if (a) { const im = await picture(paint + "-spin", a); g.globalAlpha = 1; g.drawImage(im, 0, 0); }
+        else {
+          const f = clean * 14, i = Math.floor(f), mix = f - i, at = n => n < 7 ? picture(paint + "-wash-a", n) : picture(paint + "-wash-b", n - 7);
+          const one = await at(i), two = mix > .02 ? await at(i + 1) : null;
+          g.globalAlpha = 1; g.drawImage(one, 0, 0); if (two) { g.globalAlpha = mix; g.drawImage(two, 0, 0); }
+        }
+        box.classList.add("on"); drop(3);
+      } while (again);
+    } catch (e) { /* offline: the picture on the page stays */ }
+    busy = false;
+  };
+  const label = () => { range.value = clean * 100; wash.textContent = clean > .97 ? "Make it dirty" : "Wash the car"; range.style.setProperty("--v", clean * 100 + "%"); };
+  const soft = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const tween = (ms, fn) => new Promise(done => {
+    cancelAnimationFrame(raf); if (calm) { fn(1); return done(); }
+    let t0 = 0; const step = t => { t0 = t0 || t; const k = Math.min(1, (t - t0) / ms); fn(soft(k)); if (k < 1) raf = requestAnimationFrame(step); else done(); };
+    raf = requestAnimationFrame(step);
+  });
+  const need = async (...n) => { box.setAttribute("aria-busy", "true"); try { await Promise.all(n.map(x => load(paint + "-" + x))); return true; } catch (e) { return false; } finally { box.removeAttribute("aria-busy"); } };
+  const home = async () => { const from = angle % TURN, to = Math.round(from / TURN) * TURN; if (from !== to) await tween(80 + 22 * Math.abs(from - to), k => { angle = from + (to - from) * k; draw(); }); angle = 0; };
+  const washTo = async (to, ms) => { if (!await need(...(Math.min(clean, to) < .5 ? ["wash-a", "wash-b"] : ["wash-b"]))) return; await home(); const from = clean; await tween(ms * Math.max(.25, Math.abs(to - from)), k => { clean = from + (to - from) * k; label(); draw(); }); };
+
+  label();
+  wash.addEventListener("click", () => { touched = true; clean > .97 ? washTo(0, 1500) : washTo(1, 2800); });
+  range.addEventListener("input", () => { touched = true; cancelAnimationFrame(raf); clean = range.value / 100; angle = 0; label(); draw(); });
+  turn.addEventListener("click", async () => {
+    touched = true; if (clean < 1) await washTo(1, 900); if (!await need("spin")) return;
+    if (calm) { angle += TURN / 4; return draw(); }
+    const from = angle; tween(3200, k => { angle = from + TURN * k; draw(); });
+  });
+  $$("[name=paint]", box).forEach(i => i.addEventListener("change", () => { touched = true; paint = i.value; draw(); }));
+
+  /* turn it with a finger or mouse; up and down swipes still scroll the page */
+  let p = null;
+  view.addEventListener("pointerdown", e => { p = { x: e.clientX, id: e.pointerId, v: 0, on: false }; });
+  addEventListener("pointermove", async e => {
+    if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x;
+    if (!p.on) { if (Math.abs(dx) < 6) return; p.on = true; p.x = e.clientX; touched = true; box.classList.add("held"); if (clean < 1) washTo(1, 700); else cancelAnimationFrame(raf); need("spin"); return; }
+    p.x = e.clientX; if (clean < 1) return; p.v = dx; angle += dx / Math.max(9, view.clientWidth / 70); draw();
+  });
+  const end = e => {
+    if (!p || e.pointerId !== p.id) return; const v = p.on && !calm && clean === 1 ? p.v / 4 : 0; p = null; box.classList.remove("held");
+    if (Math.abs(v) > .4) { const from = angle; tween(700, k => { angle = from + v * 2.4 * (1 - (1 - k) * (1 - k)); draw(); }); }
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+
+  /* once the page has finished loading, wash the car one time; skipped on slow or data-saving connections */
+  const net = navigator.connection || {};
+  if (!calm && !net.saveData && !/2g|3g/.test(net.effectiveType || "")) {
+    const show = () => setTimeout(() => seen(view, async () => { if (!touched && await need("wash-b") && !touched) washTo(1, 4200); }), 700);
+    document.readyState === "complete" ? show() : addEventListener("load", show);
+  }
+  /* hand the memory back when the car is off screen */
+  new IntersectionObserver(e => { if (!e[0].isIntersecting && !busy) drop(0); }).observe(view);
 });
 
 /* price picker */
@@ -119,7 +148,7 @@ $$("[data-vac]").forEach(box => {
   };
   const show = () => { const p = Math.round((1 - bits.length / total) * 100); pct.textContent = p + "%"; bar.style.width = p + "%"; };
   const size = () => {
-    const r = cv.getBoundingClientRect(); if (!r.width) return; const d = Math.min(devicePixelRatio || 1, 2), nw = r.width, nh = r.height;
+    const r = cv.getBoundingClientRect(); if (!r.width) return; const d = Math.min(devicePixelRatio || 1, 1.5), nw = r.width, nh = r.height;
     bits.forEach(b => { b.x *= nw / (W || nw); b.y *= nh / (H || nh); });
     W = nw; H = nh; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (!total) fill(); kick();
   };
@@ -154,7 +183,7 @@ $$("[data-vac]").forEach(box => {
   cv.addEventListener("pointermove", at); cv.addEventListener("pointerdown", at);
   ["pointerleave", "pointercancel", "pointerup"].forEach(n => cv.addEventListener(n, e => { if (n === "pointerup" && e.pointerType === "mouse") return; if (!auto) mouse = null; kick(); }));
   btn.addEventListener("click", () => { if (!bits.length) { fill(); kick(); } else if (calm) { bits = []; kick(); } else { auto = .001; kick(); } });
-  new ResizeObserver(size).observe(cv);
+  seen(box, () => new ResizeObserver(size).observe(cv), "300px");
   new IntersectionObserver(e => { live = e[0].isIntersecting; if (live) kick(); }).observe(cv);
 });
 
