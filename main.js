@@ -240,7 +240,38 @@ if (form) {
 
   /* no sheet connected yet: only WhatsApp can receive requests */
   if (!SETTINGS.leads) { pick("reply", "whatsapp"); $(".reach", form).hidden = true; }
-  const intl = v => { const d = v.replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length > 10 && d.length < 16 ? "+" + d : ""; };
+  /* WhatsApp number: country code from the list, then only the digits that belong after it */
+  const land = $("#country"), tel = $("#phone"), dial = () => land.selectedOptions[0].dataset;
+  const right = (n, d) => d.l.split(",").includes(String(n.length)) && !/^(\d)\1+$/.test(n) && (d.c !== "1" || /^[2-9]\d\d[2-9]\d{6}$/.test(n));
+  const trunk = (n, d) => d.t && n.startsWith(d.t) && (d.t === "0" || !d.l.split(",").includes(String(n.length))) ? n.slice(d.t.length) : n;
+  const local = (v, d) => {
+    const n = trunk(v.replace(/\D/g, ""), d), rest = n.startsWith(d.c) ? trunk(n.slice(d.c.length), d) : "";
+    return !right(n, d) && rest && right(rest, d) ? rest : n;
+  };
+  /* a number pasted with + or 00 already names its country, so pick it in the list */
+  const MAIN = ["US", "GB", "RU", "IT", "AU", "NO", "FI", "MA", "GP", "RE"];
+  const detect = () => {
+    const v = tel.value.trim(); if (!/^(\+|00)/.test(v)) return;
+    const n = v.replace(/\D/g, "").replace(/^00/, ""), size = o => o.dataset.c.length, main = o => MAIN.includes(o.value);
+    const hit = n.startsWith(dial().c) ? land.selectedOptions[0] : [...land.options].filter(o => n.startsWith(o.dataset.c)).sort((a, b) => size(b) - size(a) || main(b) - main(a))[0];
+    if (!hit) return;
+    land.value = hit.value; tel.value = trunk(n.slice(size(hit)), hit.dataset);
+  };
+  const intl = v => { const d = dial(), n = local(v, d); return right(n, d) ? "+" + d.c + n : ""; };
+  const phoneError = () => {
+    const d = dial(), n = local(tel.value, d), want = d.l.split(",");
+    if (!n) return "Enter your WhatsApp number.";
+    if (!want.includes(String(n.length))) return "This number should have " + want.join(" or ") + " digits after +" + d.c + ". You entered " + n.length + ".";
+    return right(n, d) ? "" : "Check this number. It is not a valid number for this country.";
+  };
+  const showNumber = () => {
+    const full = intl(tel.value), c = dial().c, n = full.slice(c.length + 1);
+    $("#dial-code").textContent = "+" + c;
+    $("#phone-hint").textContent = full ? "We will message +" + c + " " + (n.length === 10 ? n.slice(0, 3) + " " + n.slice(3, 6) + " " + n.slice(6) : n) + ". Please check that it is right." : "Pick the country, then type the number without the country code.";
+  };
+  if (saved.country) land.value = saved.country;
+  if (!land.value) land.value = "US";
+
   const message = () => {
     const f = new FormData(form), out = ["Hi, I'd like a quote for mobile detailing."];
     if (val("name")) out.push("Name: " + val("name"));
@@ -257,8 +288,9 @@ if (form) {
     if (val("vehicle") === "sedan") { money(p, SETTINGS.prices[s]); $("[data-pnote]").textContent = "Starting price, not a fixed price. We confirm yours after your address and photos."; }
     else { p.dataset.run = ""; p.textContent = "Priced from photos"; $("[data-pnote]").textContent = "You get the full price before you book."; }
     $("[data-ext]").hidden = s !== "full";
+    showNumber();
     $$("[data-for]", form).forEach(d => { d.hidden = d.dataset.for !== val("reply"); });
-    store.set({ car: $("#car").value, zip: $("#zip").value, day: day.value, time: $("#time").value, name: $("#name").value, notes: $("#notes").value, vehicle: val("vehicle"), service: s, city: val("city"), reply: val("reply"), phone: $("#phone").value, email: $("#email").value, condition: new FormData(form).getAll("condition") });
+    store.set({ car: $("#car").value, zip: $("#zip").value, day: day.value, time: $("#time").value, name: $("#name").value, notes: $("#notes").value, vehicle: val("vehicle"), service: s, city: val("city"), reply: val("reply"), country: land.value, phone: tel.value, email: $("#email").value, condition: new FormData(form).getAll("condition") });
   };
   const fail = (id, msg) => { const e = $("#" + id + "-err"), f = $("#" + id); e.textContent = msg; e.hidden = !msg; if (id !== "city") f.setAttribute("aria-invalid", !!msg); return msg ? id : ""; };
   const rules = [
@@ -267,7 +299,7 @@ if (form) {
     () => fail("city", val("city") ? "" : "Pick a city.") || fail("zip", /^\d{5}(-\d{4})?$/.test($("#zip").value.trim()) ? "" : "Enter a 5-digit ZIP code."),
     () => fail("name", $("#name").value.trim() ? "" : "Enter your name.") || (val("reply") === "email"
       ? fail("email", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#email").value.trim()) ? "" : "Enter an email address like name@example.com.")
-      : fail("phone", intl($("#phone").value) ? "" : "Enter your WhatsApp number with the area code."))
+      : fail("phone", (detect(), phoneError())))
   ];
   const show = (i, focus = true) => {
     const dir = i >= at ? 1 : -1; at = i; reach = Math.max(reach, i);
@@ -279,7 +311,12 @@ if (form) {
   back.addEventListener("click", () => show(at - 1));
   prog.forEach((b, k) => b.addEventListener("click", () => { if (k > at) { const bad = rules[at](); if (bad) return aim(bad); } show(k); }));
   form.addEventListener("input", refresh);
-  ["car", "zip", "name", "phone", "email"].forEach((id, k) => $("#" + id).addEventListener("input", () => { if ($("#" + id).getAttribute("aria-invalid") === "true") rules[[0, 2, 3, 3, 3][k]](); }));
+  const checkNumber = () => { detect(); refresh(); if (tel.value.trim()) fail("phone", phoneError()); };
+  tel.addEventListener("change", checkNumber);
+  tel.addEventListener("paste", () => setTimeout(checkNumber));
+  land.addEventListener("change", checkNumber);
+  ["car", "zip", "name", "phone", "email"].forEach((id, k) => $("#" + id).addEventListener("input", () => { if ($("#" + id).getAttribute("aria-invalid") !== "true") return;
+    if (id === "phone") fail(id, phoneError()); else rules[[0, 2, 3, 3, 3][k]](); }));
   $$("[name=city]", form).forEach(c => c.addEventListener("change", () => { fail("city", ""); city(c.value); links(); }));
   form.addEventListener("input", () => track("quote_form_start"), { once: true });
   const aim = id => id === "city" ? $("[name=city]", form).focus() : $("#" + id).focus();
