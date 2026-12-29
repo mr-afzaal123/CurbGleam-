@@ -8,6 +8,8 @@
 - Interior detail: from $150 for a sedan or coupe
 - Interior and exterior detail: from $200 for a sedan or coupe
 - SUVs, trucks and vans: quoted from photos
+- Not offered: wax, ceramic coating, scratch repair, polishing, engine cleaning, flood cars, RVs, boats, motorcycles
+- Who does the work: independent local detailers, named before the customer confirms
 - Payment: to the detailer after the work is finished, no deposit
 - Contact: the quote form or the WhatsApp button on every page
 
@@ -25,9 +27,12 @@
 - [How Our Mobile Detailing Works](https://curbgleam.com/how-it-works.html): How to book mobile car detailing: tell us about the car, send photos, approve the price, and a local detailer comes to you. No deposit.
 - [Mobile Car Detailing FAQ](https://curbgleam.com/faq.html): Answers about booking mobile car detailing: prices, payment, how long it takes, water and power, stains, pet hair and photos.
 - [About CurbGleam](https://curbgleam.com/about.html): CurbGleam books mobile car detailing in five US cities. We agree one price with you, and an independent local detailer does the work.
+- [Contact CurbGleam on WhatsApp](https://curbgleam.com/contact.html): Message CurbGleam on WhatsApp for a mobile car detailing price. See what to send, which photos help, and what happens after you message us.
 - [Get a Mobile Car Detailing Quote](https://curbgleam.com/get-a-quote.html): Get a mobile car detailing quote in Houston, Chicago, San Antonio, Austin or Tampa. Four quick steps and one clear price before you book.
 - [Car Detailing Guides](https://curbgleam.com/guides.html): Plain guides to car detailing: interior or full detail, getting your car ready, how often to book, and what it costs in Houston.
 - [Mobile Car Detailing Cost in Houston, TX (2026)](https://curbgleam.com/guide-car-detailing-cost-houston.html): We compared prices from eight Houston-area mobile detailers. A sedan interior starts at $80 to $229, and interior and exterior at $185 to $260.
 - [Interior or Full Car Detail: Which Do You Need?](https://curbgleam.com/guide-interior-or-full-detail.html): Choose an interior detail if the paint looks fine and the cabin does not. Choose a full detail before a sale, lease return or after a road trip.
 - [How to Prepare Your Car for a Mobile Detailer](https://curbgleam.com/guide-prepare-for-mobile-detailing.html): Get ready for a mobile detailer in ten minutes: empty the car, clear space to open the doors, check HOA rules and point out any stains.
 - [How Often Should You Detail Your Car in Houston?](https://curbgleam.com/guide-how-often-detail-car-houston.html): For most Houston drivers, two to four details a year works well. See when to book more often because of heat, humidity, pollen, lovebugs or pets.
+
+Full version: https://curbgleam.com/llms-full.txt

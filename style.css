@@ -58,8 +58,9 @@ li{margin:.4em 0}
 .btn-wa{background:var(--wa);color:#00210d}
 .btn-wa:hover{background:#4be183}
 .btn svg{flex:none}
-.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:20px;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:86px;height:78px;border-radius:20px;background:var(--wa);color:#00210d;font:700 .88rem/1 var(--body);text-decoration:none;box-shadow:0 0 0 3px #000,0 10px 26px rgba(0,0,0,.7)}
-.fab svg{width:32px;height:32px}
+.fab{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:20px;z-index:55;display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:var(--wa);color:#fff;box-shadow:0 0 0 3px #000,0 10px 26px rgba(0,0,0,.7);transition:transform .18s}
+.fab svg{width:35px;height:35px}
+.fab:hover{transform:scale(1.07)}
 .fab:hover{background:#4be183}
 .fab:active,.btn-wa:active{background:#1fb958}
 .tabs{display:none}
@@ -394,3 +395,14 @@ main{overflow-x:clip}
 #done h3{margin:26px 0 12px}
 @media (max-width:960px){.cities{grid-template-columns:repeat(2,minmax(0,1fr))}.cities li:first-child{grid-column:1/-1}.cities a{min-height:104px}}
 @media (max-width:380px){.brand{gap:7px;font-size:1.08rem}.brand img{width:34px;height:34px}.burger span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cities strong{font-size:1.06rem}.cities a{padding:14px}.seg button{padding:8px 12px}}
+
+/* quick answer, sources */
+.quick{padding:40px 0 0}
+.quick:has(+.panel){padding-bottom:52px}
+.ai-box{max-width:900px;padding:24px 28px;border-radius:12px;background:var(--lacquer-2);border-left:5px solid var(--lamp)}
+.ai-box h2{font-size:1.12rem;margin:0 0 10px;color:var(--lamp)}
+.ai-box p{margin:0;font-size:1.1rem;max-width:74ch}
+.related h2{margin-bottom:24px}
+.sources{padding:0 0 44px}.sources p{margin:0;color:var(--muted);font-size:.95rem;max-width:90ch}.sources a{color:var(--chrome)}
+.picker-out .btn+.btn{margin-top:12px}
+@media (max-width:760px){.quick{padding-top:28px}.ai-box{padding:20px}}

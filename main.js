@@ -1,6 +1,7 @@
 /* SETTINGS: change the WhatsApp number here once and every button on the site uses it. */
 const SETTINGS = {
   whatsapp: "15878389102",               // digits only, with country code
+  ga: "",                                // Google Analytics ID, like G-ABC1234567. Empty = no analytics
   leads: "",                             // Google Sheet web address (ends in /exec). Empty = requests go by WhatsApp only
   prices: { interior: 150, full: 200 }   // starting prices for a sedan or coupe
 };
@@ -13,8 +14,26 @@ const seen = (el, fn, margin = "0px") => {
   io.observe(el);
 };
 
-/* WhatsApp links */
-$$('a[href^="https://wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + SETTINGS.whatsapp); });
+/* counts visits and button taps, only when an analytics ID is set above */
+if (SETTINGS.ga) {
+  window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+  gtag("js", new Date()); gtag("config", SETTINGS.ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  addEventListener("load", () => setTimeout(() => { const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + SETTINGS.ga; document.head.append(s); }, 1200));
+}
+const track = (name, more) => { try { if (window.gtag) gtag("event", name, Object.assign({ page_path: location.pathname }, more)); } catch (e) { /* never break the page */ } };
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+  if (a) track(a.id === "send-wa" ? "quote_form_whatsapp_open" : "whatsapp_click", { link_text: (a.textContent || a.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 60) || "Floating button", city: city(), service: page.service || "" });
+}, true);
+
+/* remember the city on this device, and name it in every WhatsApp message */
+const page = document.body.dataset;
+const city = pick => { try { if (pick) localStorage.setItem("curbgleam-city", pick); return page.city || localStorage.getItem("curbgleam-city") || ""; } catch (e) { return page.city || pick || ""; } };
+if (page.city) city(page.city);
+if (page.service) track("view_service", { service: page.service });
+const ask = (service, car) => "https://wa.me/" + SETTINGS.whatsapp + "?text=" + encodeURIComponent("Hi, I'd like a quote for " + (service || "mobile car") + " detailing" + (city() ? " in " + city() : "") + ". " + (car ? "My car is " + car : "My car") + " (year, make, model): ");
+const links = () => $$('a[href^="https://wa.me/"]:not(#send-wa):not([data-pick])').forEach(a => { a.href = ask(page.service); });
+links();
 
 /* remember which site or advert brought the visitor, for this visit only */
 const source = () => { try { return sessionStorage.getItem("curbgleam-from") || ""; } catch (e) { return ""; } };
@@ -126,7 +145,7 @@ const money = (el, to) => {
 };
 const picker = $(".picker");
 if (picker) {
-  const fig = $(".figure", picker), note = $(".note", picker), cta = $(".picker-out .btn", picker);
+  const fig = $(".figure", picker), note = $(".note", picker), cta = $(".picker-out .btn-main", picker);
   const names = { interior: "interior detail", full: "interior and exterior detail" };
   const update = () => {
     const v = $("[name=pv]:checked", picker).value, s = $("[name=ps]:checked", picker).value;
@@ -138,6 +157,7 @@ if (picker) {
       note.textContent = (v === "suv" ? "SUVs" : "Trucks and vans") + " vary a lot in size, so we quote each one. You get the full price before you book.";
     }
     cta.href = "get-a-quote.html?vehicle=" + v + "&service=" + s;
+    $("[data-pick]", picker).href = ask(s === "full" ? "interior and exterior" : "interior", { sedan: "a sedan or coupe", suv: "an SUV", truck: "a truck or van" }[v]);
   };
   picker.addEventListener("change", update); update();
 }
@@ -248,6 +268,7 @@ if (form) {
   ["vehicle", "service", "city", "reply"].forEach(n => { if (saved[n]) pick(n, saved[n]); });
   (saved.condition || []).forEach(v => pick("condition", v));
   ["vehicle", "service", "city"].forEach(n => { if (q.get(n)) pick(n, q.get(n)); });
+  if (!val("city")) pick("city", city());
   const d = new Date(), day = $("#day"); day.min = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
   if (day.value && day.value < day.min) day.value = "";
 
@@ -293,7 +314,8 @@ if (form) {
   prog.forEach((b, k) => b.addEventListener("click", () => { if (k > at) { const bad = rules[at](); if (bad) return aim(bad); } show(k); }));
   form.addEventListener("input", refresh);
   ["car", "zip", "name", "phone", "email"].forEach((id, k) => $("#" + id).addEventListener("input", () => { if ($("#" + id).getAttribute("aria-invalid") === "true") rules[[0, 2, 3, 3, 3][k]](); }));
-  $$("[name=city]", form).forEach(c => c.addEventListener("change", () => fail("city", "")));
+  $$("[name=city]", form).forEach(c => c.addEventListener("change", () => { fail("city", ""); city(c.value); links(); }));
+  form.addEventListener("input", () => track("quote_form_start"), { once: true });
   const aim = id => id === "city" ? $("[name=city]", form).focus() : $("#" + id).focus();
   form.addEventListener("submit", e => {
     e.preventDefault();
@@ -327,6 +349,7 @@ if (form) {
     $("#done-ref").hidden = !id; $("#done-ref strong").textContent = id;
     $("#send-wa span").textContent = id ? "Send photos on WhatsApp" : "Open WhatsApp";
     $("#send-wa").hidden = $("#copy").hidden = $("#summary").hidden = email; $("#edit").hidden = !!id;
+    if (id) track("quote_sent", { city: val("city"), service: val("service") });
     if (id) { try { sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
     form.hidden = aside.hidden = true; done.hidden = false; box.focus({ preventScroll: true }); done.scrollIntoView({ block: "start" });
   };
