@@ -2,7 +2,7 @@
 const SETTINGS = {
   whatsapp: "15878389102",               // digits only, with country code
   ga: "",                                // Google Analytics ID, like G-ABC1234567. Empty = no analytics
-  leads: "",                             // Google Sheet web address (ends in /exec). Empty = requests go by WhatsApp only
+  leads: "https://script.google.com/macros/s/AKfycbxizAc5BPQO6rahOMu0Xc2OXaXB5zN0p-Myhygi2nAGHvEjtMKurE6kl6YmcHvM_PTq/exec",                             // Google Sheet web address (ends in /exec). Empty = requests go by WhatsApp only
   prices: { interior: 199, full: 250 }   // starting prices for a sedan or coupe
 };
 

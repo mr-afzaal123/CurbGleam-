@@ -12,7 +12,7 @@
 - Who does the work: independent local detailers, named before the customer confirms
 - Prices are not fixed: the final price is confirmed after the address, photos and condition of the car, and before booking
 - Payment: to the detailer after the work is finished, no deposit
-- Contact: the quote form or the WhatsApp button on every page
+- Contact: the quote form (WhatsApp number, or email for people without WhatsApp) or the WhatsApp button on every page
 
 ## Pages
 - [Mobile Car Detailing at Your Home or Office](https://curbgleam.com/): Mobile car detailing in Houston, Chicago, San Antonio, Austin and Tampa. Interior from $199, inside and out from $250. One clear price before you book.
@@ -197,7 +197,7 @@ An independent local detailer. We take the booking, agree the price with you and
 After the work is finished. You pay the detailer the price we agreed with you.
 
 **How do I send the photos?**
-On WhatsApp. Open the chat after you fill in the form and attach them, or wait for us to message you and ask.
+On WhatsApp. Open the chat after you fill in the form and attach them, or wait for us to message you and ask. If you don't use WhatsApp, leave your email address instead.
 
 **Can you wash the outside of my car anywhere?**
 Not always. Each city has its own rules about mobile washing and where the water goes, and so do many HOAs and apartment buildings. Give us your ZIP code and we will tell you what can be done at your address before you book.
