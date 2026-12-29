@@ -399,3 +399,5 @@ main{overflow-x:clip}
 @media (max-width:760px){.quick{padding-top:28px}.ai-box{padding:20px}}
 @media (max-width:760px){.car-ui{padding:14px 0 34px}.car-ui .btn{flex:1 1 100%}.car-ui p{flex:1 1 100%;order:-1;text-align:center}.car .paints{margin:0 auto}.edge i{width:50px;height:50px;right:-25px;margin-top:-25px}.tag{font-size:.9rem;padding:4px 11px}}
 .hero .car{margin-top:22px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 48px;max-width:none}.three h3{margin-top:0}.wide{max-width:78ch;margin:26px 0 0}
+@media (max-width:860px){.three{grid-template-columns:minmax(0,1fr)}}

@@ -3,7 +3,7 @@ const SETTINGS = {
   whatsapp: "15878389102",               // digits only, with country code
   ga: "",                                // Google Analytics ID, like G-ABC1234567. Empty = no analytics
   leads: "",                             // Google Sheet web address (ends in /exec). Empty = requests go by WhatsApp only
-  prices: { interior: 150, full: 200 }   // starting prices for a sedan or coupe
+  prices: { interior: 199, full: 250 }   // starting prices for a sedan or coupe
 };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -31,7 +31,7 @@ const page = document.body.dataset;
 const city = pick => { try { if (pick) localStorage.setItem("curbgleam-city", pick); return page.city || localStorage.getItem("curbgleam-city") || ""; } catch (e) { return page.city || pick || ""; } };
 if (page.city) city(page.city);
 if (page.service) track("view_service", { service: page.service });
-const ask = (service, car) => "https://wa.me/" + SETTINGS.whatsapp + "?text=" + encodeURIComponent("Hi, I'd like a quote for " + (service || "mobile car") + " detailing" + (city() ? " in " + city() : "") + ". " + (car ? "My car is " + car : "My car") + " (year, make, model): ");
+const ask = (service, car) => "https://wa.me/" + SETTINGS.whatsapp + "?text=" + encodeURIComponent("Hi, I'd like a quote for " + (service || "mobile car") + " detailing" + (city() ? " in " + city() : "") + ".\nCar (year, make, model): " + (car ? car + ", " : "") + "\nAddress or ZIP code: ");
 const links = () => $$('a[href^="https://wa.me/"]:not(#send-wa):not([data-pick])').forEach(a => { a.href = ask(page.service); });
 links();
 
@@ -117,13 +117,13 @@ if (picker) {
     const v = $("[name=pv]:checked", picker).value, s = $("[name=ps]:checked", picker).value;
     if (v === "sedan") {
       fig.classList.remove("words"); money(fig, SETTINGS.prices[s]);
-      note.textContent = "Starting price for a sedan or coupe " + names[s] + ". Your final price is confirmed from photos before you book.";
+      note.textContent = "Starting price for a sedan or coupe " + names[s] + ". This is not a fixed price. We confirm yours after we see your address, photos and the condition of the car.";
     } else {
       fig.dataset.run = ""; fig.textContent = "Priced from your photos"; fig.classList.add("words");
       note.textContent = (v === "suv" ? "SUVs" : "Trucks and vans") + " vary a lot in size, so we quote each one. You get the full price before you book.";
     }
     cta.href = "get-a-quote.html?vehicle=" + v + "&service=" + s;
-    $("[data-pick]", picker).href = ask(s === "full" ? "interior and exterior" : "interior", { sedan: "a sedan or coupe", suv: "an SUV", truck: "a truck or van" }[v]);
+    $("[data-pick]", picker).href = ask(s === "full" ? "interior and exterior" : "interior", { sedan: "sedan or coupe", suv: "SUV", truck: "truck or van" }[v]);
   };
   picker.addEventListener("change", update); update();
 }
@@ -254,7 +254,7 @@ if (form) {
   const refresh = () => {
     $("[data-live]").textContent = message().join("\n");
     const p = $("[data-price]"), s = val("service");
-    if (val("vehicle") === "sedan") { money(p, SETTINGS.prices[s]); $("[data-pnote]").textContent = "Starting price. We confirm yours from photos."; }
+    if (val("vehicle") === "sedan") { money(p, SETTINGS.prices[s]); $("[data-pnote]").textContent = "Starting price, not a fixed price. We confirm yours after your address and photos."; }
     else { p.dataset.run = ""; p.textContent = "Priced from photos"; $("[data-pnote]").textContent = "You get the full price before you book."; }
     $("[data-ext]").hidden = s !== "full";
     $$("[data-for]", form).forEach(d => { d.hidden = d.dataset.for !== val("reply"); });
