@@ -53,86 +53,52 @@ burger.addEventListener("click", () => menu(!nav.classList.contains("open")));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { menu(false); burger.focus(); } });
 matchMedia("(min-width: 1201px)").addEventListener("change", () => menu(false));
 
-/* The car. It was modelled and lit in 3D once, then saved as pictures, so phones never run a 3D engine.
-   Each .bin file holds one set of WebP pictures: a list of sizes first, then the pictures. Only one or two are unpacked at a time. */
+/* before and after: one dirty picture, one clean one on top, and an edge to drag. Only transforms move, so it stays smooth on any phone */
 $$("[data-car]").forEach(box => {
-  const view = $(".car-view", box), cv = $("canvas", box), g = cv.getContext("2d"), range = $("input[type=range]", box), wash = $("[data-wash]", box), turn = $("[data-turn]", box);
-  const TURN = 36, packs = {}, ready = new Map();
-  let paint = "red", clean = .5, angle = 0, raf = 0, busy = false, again = false, touched = false;
-
-  const load = name => packs[name] || (packs[name] = fetch("car-" + name + ".bin").then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(buf => {
-    const n = new Uint32Array(buf, 0, 1)[0], size = new Uint32Array(buf, 4, n); let at = 4 + n * 4;
-    return Array.from(size, s => { const b = new Blob([buf.slice(at, at + s)], { type: "image/webp" }); at += s; return b; });
-  }).catch(e => { delete packs[name]; throw e; }));
-  const unpack = async blob => {
-    if (window.createImageBitmap) return createImageBitmap(blob);
-    const im = new Image(), url = URL.createObjectURL(blob); im.src = url; await im.decode(); URL.revokeObjectURL(url); return im;
+  const view = $(".car-view", box), clean = $(".clean", box), inner = clean.firstElementChild, edge = $(".edge", box), range = $("input[type=range]", box), wash = $("[data-wash]", box);
+  let at = 50, raf = 0, touched = false, held = null;
+  const set = v => {
+    at = Math.max(0, Math.min(100, v)); const off = at - 100;
+    clean.style.transform = "translate3d(" + off + "%,0,0)"; inner.style.transform = "translate3d(" + -off + "%,0,0)"; edge.style.transform = "translate3d(" + off + "%,0,0)";
   };
-  const drop = keep => { for (const [k, im] of ready) { if (ready.size <= keep) break; ready.delete(k); if (im.close) im.close(); } };
-  const picture = async (name, i) => {
-    const k = name + i; let im = ready.get(k);
-    if (!im) { im = await unpack((await load(name))[i]); ready.set(k, im); }
-    return im;
-  };
-  const draw = async () => {
-    if (busy) { again = true; return; } busy = true;
-    try {
-      do {
-        again = false; const a = ((Math.round(angle) % TURN) + TURN) % TURN;
-        if (a) { const im = await picture(paint + "-spin", a); g.globalAlpha = 1; g.drawImage(im, 0, 0); }
-        else {
-          const f = clean * 14, i = Math.floor(f), mix = f - i, at = n => n < 7 ? picture(paint + "-wash-a", n) : picture(paint + "-wash-b", n - 7);
-          const one = await at(i), two = mix > .02 ? await at(i + 1) : null;
-          g.globalAlpha = 1; g.drawImage(one, 0, 0); if (two) { g.globalAlpha = mix; g.drawImage(two, 0, 0); }
-        }
-        box.classList.add("on"); drop(3);
-      } while (again);
-    } catch (e) { /* offline: the picture on the page stays */ }
-    busy = false;
-  };
-  const label = () => { range.value = clean * 100; wash.textContent = clean > .97 ? "Make it dirty" : "Wash the car"; range.style.setProperty("--v", clean * 100 + "%"); };
-  const soft = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const tween = (ms, fn) => new Promise(done => {
-    cancelAnimationFrame(raf); if (calm) { fn(1); return done(); }
-    let t0 = 0; const step = t => { t0 = t0 || t; const k = Math.min(1, (t - t0) / ms); fn(soft(k)); if (k < 1) raf = requestAnimationFrame(step); else done(); };
+  const label = () => { range.value = at; wash.textContent = at > 97 ? "Make it dirty" : "Wash the car"; };
+  const glide = (stops, ms) => {
+    cancelAnimationFrame(raf); if (calm) { set(stops[stops.length - 1]); return label(); }
+    const from = [at, ...stops], n = stops.length; let t0 = 0;
+    const step = t => {
+      t0 = t0 || t; const all = Math.min(n, (t - t0) / ms * n), i = Math.min(n - 1, Math.floor(all)), k = all - i, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      set(from[i] + (from[i + 1] - from[i]) * e); if (all < n) raf = requestAnimationFrame(step); else label();
+    };
     raf = requestAnimationFrame(step);
+  };
+  const stop = () => { touched = true; cancelAnimationFrame(raf); };
+  const follow = e => { const r = view.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
+  /* a mouse grabs it anywhere; a finger must move sideways first, so scrolling past still works */
+  view.addEventListener("pointerdown", e => {
+    if (e.button) return; held = { id: e.pointerId, x: e.clientX, on: e.pointerType === "mouse" };
+    if (held.on) { stop(); follow(e); view.setPointerCapture(e.pointerId); }
   });
-  const need = async (...n) => { box.setAttribute("aria-busy", "true"); try { await Promise.all(n.map(x => load(paint + "-" + x))); return true; } catch (e) { return false; } finally { box.removeAttribute("aria-busy"); } };
-  const home = async () => { const from = angle % TURN, to = Math.round(from / TURN) * TURN; if (from !== to) await tween(80 + 22 * Math.abs(from - to), k => { angle = from + (to - from) * k; draw(); }); angle = 0; };
-  const washTo = async (to, ms) => { if (!await need(...(Math.min(clean, to) < .5 ? ["wash-a", "wash-b"] : ["wash-b"]))) return; await home(); const from = clean; await tween(ms * Math.max(.25, Math.abs(to - from)), k => { clean = from + (to - from) * k; label(); draw(); }); };
-
-  label();
-  wash.addEventListener("click", () => { touched = true; clean > .97 ? washTo(0, 1500) : washTo(1, 2800); });
-  range.addEventListener("input", () => { touched = true; cancelAnimationFrame(raf); clean = range.value / 100; angle = 0; label(); draw(); });
-  turn.addEventListener("click", async () => {
-    touched = true; if (clean < 1) await washTo(1, 900); if (!await need("spin")) return;
-    if (calm) { angle += TURN / 4; return draw(); }
-    const from = angle; tween(3200, k => { angle = from + TURN * k; draw(); });
-  });
-  $$("[name=paint]", box).forEach(i => i.addEventListener("change", () => { touched = true; paint = i.value; draw(); }));
-
-  /* turn it with a finger or mouse; up and down swipes still scroll the page */
-  let p = null;
-  view.addEventListener("pointerdown", e => { p = { x: e.clientX, id: e.pointerId, v: 0, on: false }; });
-  addEventListener("pointermove", async e => {
-    if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x;
-    if (!p.on) { if (Math.abs(dx) < 6) return; p.on = true; p.x = e.clientX; touched = true; box.classList.add("held"); if (clean < 1) washTo(1, 700); else cancelAnimationFrame(raf); need("spin"); return; }
-    p.x = e.clientX; if (clean < 1) return; p.v = dx; angle += dx / Math.max(9, view.clientWidth / 70); draw();
+  view.addEventListener("pointermove", e => {
+    if (!held || e.pointerId !== held.id) return;
+    if (!held.on) { if (Math.abs(e.clientX - held.x) < 5) return; held.on = true; stop(); view.setPointerCapture(e.pointerId); }
+    follow(e);
   });
   const end = e => {
-    if (!p || e.pointerId !== p.id) return; const v = p.on && !calm && clean === 1 ? p.v / 4 : 0; p = null; box.classList.remove("held");
-    if (Math.abs(v) > .4) { const from = angle; tween(700, k => { angle = from + v * 2.4 * (1 - (1 - k) * (1 - k)); draw(); }); }
+    if (!held || e.pointerId !== held.id) return;
+    if (!held.on && e.type === "pointerup") { stop(); const r = view.getBoundingClientRect(); glide([(e.clientX - r.left) / r.width * 100], 350); }
+    held = null; label();
   };
-  addEventListener("pointerup", end); addEventListener("pointercancel", end);
-
-  /* once the page has finished loading, wash the car one time; skipped on slow or data-saving connections */
-  const net = navigator.connection || {};
-  if (!calm && !net.saveData && !/2g|3g/.test(net.effectiveType || "")) {
-    const show = () => setTimeout(() => seen(view, async () => { if (!touched && await need("wash-b") && !touched) washTo(1, 4200); }), 700);
-    document.readyState === "complete" ? show() : addEventListener("load", show);
-  }
-  /* hand the memory back when the car is off screen */
-  new IntersectionObserver(e => { if (!e[0].isIntersecting && !busy) drop(0); }).observe(view);
+  ["pointerup", "pointercancel"].forEach(n => view.addEventListener(n, end));
+  range.addEventListener("input", () => { stop(); set(+range.value); label(); });
+  wash.addEventListener("click", () => { stop(); at > 97 ? glide([0], 1100) : glide([100], 1700); });
+  $$("[name=paint]", box).forEach(i => i.addEventListener("change", async () => {
+    const pics = $$("img", view), next = pics.map((im, k) => { const n = new Image(), f = "car-" + i.value + (k ? "-clean" : "-dirty"); n.sizes = im.sizes; n.srcset = f + "-small.webp 800w, " + f + ".webp 1400w"; n.src = f + ".webp"; return n; });
+    try { await Promise.all(next.map(n => n.decode())); } catch (e) { return; }
+    if (i.checked) pics.forEach((im, k) => { im.srcset = next[k].srcset; im.src = next[k].src; });
+  }));
+  label();
+  /* one small sweep, so people see that it moves */
+  if (!calm) { const show = () => setTimeout(() => seen(view, () => { if (!touched) glide([88, 50], 2600); }), 500); document.readyState === "complete" ? show() : addEventListener("load", show); }
 });
 
 /* price picker */
