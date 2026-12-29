@@ -370,7 +370,6 @@ main{overflow-x:clip}
   .shots{grid-template-columns:1fr 1fr}
   .plot{margin-inline:18px}
 }
-@media (max-width:380px){.brand{gap:7px;font-size:1.08rem}.brand img{width:34px;height:34px}.burger span{display:none}.seg button{padding:8px 12px}}
 @media (hover:none){.vac-box{cursor:auto}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -384,3 +383,16 @@ main{overflow-x:clip}
   th:last-child,td:last-child{padding-right:0}
   .crumbs li:nth-child(3){display:none}
 }
+
+/* cities */
+.cities{list-style:none;margin:0;max-width:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.cities li{margin:0}
+.cities a{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:132px;padding:18px;border-radius:12px;background:linear-gradient(168deg,var(--paint-hi) 0,var(--paint) 38%,var(--paint-lo) 38.4%,#5d0610 100%);color:#fff;text-decoration:none}
+.cities strong{font:800 1.28rem/1.12 var(--display);font-stretch:112%}
+.cities a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.opts.o5{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.form .o5 .opt{justify-content:center}
+.reach{margin-top:22px}
+#done h3{margin:26px 0 12px}
+@media (max-width:960px){.cities{grid-template-columns:repeat(2,minmax(0,1fr))}.cities li:first-child{grid-column:1/-1}.cities a{min-height:104px}}
+@media (max-width:380px){.brand{gap:7px;font-size:1.08rem}.brand img{width:34px;height:34px}.burger span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cities strong{font-size:1.06rem}.cities a{padding:14px}.seg button{padding:8px 12px}}

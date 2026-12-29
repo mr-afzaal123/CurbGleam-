@@ -1,6 +1,7 @@
 /* SETTINGS: change the WhatsApp number here once and every button on the site uses it. */
 const SETTINGS = {
   whatsapp: "15878389102",               // digits only, with country code
+  leads: "",                             // Google Sheet web address (ends in /exec). Empty = requests go by WhatsApp only
   prices: { interior: 150, full: 200 }   // starting prices for a sedan or coupe
 };
 
@@ -14,6 +15,14 @@ const seen = (el, fn, margin = "0px") => {
 
 /* WhatsApp links */
 $$('a[href^="https://wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + SETTINGS.whatsapp); });
+
+/* remember which site or advert brought the visitor, for this visit only */
+const source = () => { try { return sessionStorage.getItem("curbgleam-from") || ""; } catch (e) { return ""; } };
+try {
+  const u = new URLSearchParams(location.search), utm = ["utm_source", "utm_medium", "utm_campaign"].map(k => u.get(k)).filter(Boolean).join(" / ");
+  const ref = document.referrer && new URL(document.referrer).host !== location.host ? new URL(document.referrer).host : "";
+  if (utm || (ref && !source())) sessionStorage.setItem("curbgleam-from", (utm || ref).slice(0, 120));
+} catch (e) { /* private mode */ }
 
 /* menu */
 const burger = $(".burger"), nav = $(".nav");
@@ -235,19 +244,22 @@ if (form) {
   const pick = (n, v) => { const el = $$(`[name=${n}]`, form).find(i => i.value === v); if (el) el.checked = true; };
 
   const saved = store.get(), q = new URLSearchParams(location.search);
-  ["car", "zip", "day", "time", "name", "notes"].forEach(n => { if (saved[n]) $("#" + n).value = saved[n]; });
-  ["vehicle", "service", "city"].forEach(n => { if (saved[n]) pick(n, saved[n]); });
+  ["car", "zip", "day", "time", "name", "phone", "email", "notes"].forEach(n => { if (saved[n]) $("#" + n).value = saved[n]; });
+  ["vehicle", "service", "city", "reply"].forEach(n => { if (saved[n]) pick(n, saved[n]); });
   (saved.condition || []).forEach(v => pick("condition", v));
-  ["vehicle", "service"].forEach(n => { if (q.get(n)) pick(n, q.get(n)); });
+  ["vehicle", "service", "city"].forEach(n => { if (q.get(n)) pick(n, q.get(n)); });
   const d = new Date(), day = $("#day"); day.min = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
   if (day.value && day.value < day.min) day.value = "";
 
+  /* no sheet connected yet: only WhatsApp can receive requests */
+  if (!SETTINGS.leads) { pick("reply", "whatsapp"); $(".reach", form).hidden = true; }
+  const intl = v => { const d = v.replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length > 10 && d.length < 16 ? "+" + d : ""; };
   const message = () => {
     const f = new FormData(form), out = ["Hi, I'd like a quote for mobile detailing."];
     if (val("name")) out.push("Name: " + val("name"));
     out.push("Car: " + (val("car") ? val("car") + " (" + L[val("vehicle")] + ")" : L[val("vehicle")]), "Clean: " + L[val("service")]);
     const c = f.getAll("condition"); if (c.length) out.push("Condition: " + c.join(", "));
-    if (reach > 1) out.push("Where: " + val("city") + (val("zip") ? ", " + val("zip") : ""));
+    if (val("city") || val("zip")) out.push("Where: " + [val("city"), val("zip")].filter(Boolean).join(", "));
     if (val("day") || val("time")) out.push("When: " + [val("day"), val("time")].filter(Boolean).join(", "));
     if (val("notes")) out.push("Notes: " + val("notes"));
     return out;
@@ -258,36 +270,66 @@ if (form) {
     if (val("vehicle") === "sedan") { money(p, SETTINGS.prices[s]); $("[data-pnote]").textContent = "Starting price. We confirm yours from photos."; }
     else { p.dataset.run = ""; p.textContent = "Priced from photos"; $("[data-pnote]").textContent = "You get the full price before you book."; }
     $("[data-ext]").hidden = s !== "full";
-    store.set({ car: $("#car").value, zip: $("#zip").value, day: day.value, time: $("#time").value, name: $("#name").value, notes: $("#notes").value, vehicle: val("vehicle"), service: s, city: val("city"), condition: new FormData(form).getAll("condition") });
+    $$("[data-for]", form).forEach(d => { d.hidden = d.dataset.for !== val("reply"); });
+    store.set({ car: $("#car").value, zip: $("#zip").value, day: day.value, time: $("#time").value, name: $("#name").value, notes: $("#notes").value, vehicle: val("vehicle"), service: s, city: val("city"), reply: val("reply"), phone: $("#phone").value, email: $("#email").value, condition: new FormData(form).getAll("condition") });
   };
-  const fail = (id, msg) => { const e = $("#" + id + "-err"); e.textContent = msg; e.hidden = !msg; $("#" + id).setAttribute("aria-invalid", !!msg); return msg ? id : ""; };
+  const fail = (id, msg) => { const e = $("#" + id + "-err"), f = $("#" + id); e.textContent = msg; e.hidden = !msg; if (id !== "city") f.setAttribute("aria-invalid", !!msg); return msg ? id : ""; };
   const rules = [
     () => fail("car", $("#car").value.trim() ? "" : "Enter your car's year, make and model."),
     () => "",
-    () => fail("zip", /^\d{5}(-\d{4})?$/.test($("#zip").value.trim()) ? "" : "Enter a 5-digit ZIP code."),
-    () => fail("name", $("#name").value.trim() ? "" : "Enter your name.")
+    () => fail("city", val("city") ? "" : "Pick a city.") || fail("zip", /^\d{5}(-\d{4})?$/.test($("#zip").value.trim()) ? "" : "Enter a 5-digit ZIP code."),
+    () => fail("name", $("#name").value.trim() ? "" : "Enter your name.") || (val("reply") === "email"
+      ? fail("email", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#email").value.trim()) ? "" : "Enter an email address like name@example.com.")
+      : fail("phone", intl($("#phone").value) ? "" : "Enter your WhatsApp number with the area code."))
   ];
   const show = (i, focus = true) => {
     const dir = i >= at ? 1 : -1; at = i; reach = Math.max(reach, i);
     panes.forEach((p, k) => { p.hidden = k !== i; p.style.setProperty("--dir", dir); });
     prog.forEach((b, k) => { b.disabled = k > reach; b.classList.toggle("ok", k < reach && k !== i); if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    back.hidden = i === 0; next.textContent = i === 3 ? "Review and send" : "Next"; refresh();
+    back.hidden = i === 0; next.textContent = i === 3 ? "Send my request" : "Next"; refresh();
     if (focus) { $("h2", panes[i]).focus({ preventScroll: true }); if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: "start" }); }
   };
   back.addEventListener("click", () => show(at - 1));
-  prog.forEach((b, k) => b.addEventListener("click", () => { if (k > at) { const bad = rules[at](); if (bad) return $("#" + bad).focus(); } show(k); }));
+  prog.forEach((b, k) => b.addEventListener("click", () => { if (k > at) { const bad = rules[at](); if (bad) return aim(bad); } show(k); }));
   form.addEventListener("input", refresh);
-  ["car", "zip", "name"].forEach((id, k) => $("#" + id).addEventListener("input", () => { if ($("#" + id).getAttribute("aria-invalid") === "true") rules[[0, 2, 3][k]](); }));
+  ["car", "zip", "name", "phone", "email"].forEach((id, k) => $("#" + id).addEventListener("input", () => { if ($("#" + id).getAttribute("aria-invalid") === "true") rules[[0, 2, 3, 3, 3][k]](); }));
+  $$("[name=city]", form).forEach(c => c.addEventListener("change", () => fail("city", "")));
+  const aim = id => id === "city" ? $("[name=city]", form).focus() : $("#" + id).focus();
   form.addEventListener("submit", e => {
     e.preventDefault();
-    const bad = rules[at](); if (bad) return $("#" + bad).focus();
+    const bad = rules[at](); if (bad) return aim(bad);
     if (at < 3) return show(at + 1);
     const miss = rules.findIndex(r => r()); if (miss > -1) { show(miss); return; }
-    if ($("#website").value) return;
-    const text = message().concat("I'll send my car photos here.").join("\n");
-    $("#summary").textContent = text; $("#send-wa").href = "https://wa.me/" + SETTINGS.whatsapp + "?text=" + encodeURIComponent(text);
-    form.hidden = aside.hidden = true; done.hidden = false; $("h2", done).focus({ preventScroll: true }); done.scrollIntoView({ block: "start" });
+    if (busy) return;
+    send();
   });
+  let busy = false, sent = "";
+  const save = async () => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const f = new FormData(form), email = val("reply") === "email";
+      const res = await fetch(SETTINGS.leads, { method: "POST", signal: stop.signal, body: JSON.stringify({
+        key: sent = sent || Date.now().toString(36) + Math.random().toString(36).slice(2, 10), website: val("website"), name: val("name"), phone: email ? "" : intl(val("phone")), email: email ? val("email") : "",
+        city: val("city"), zip: val("zip"), vehicle: L[val("vehicle")], car: val("car"), service: L[val("service")], condition: f.getAll("condition").join(", "), day: val("day"), time: val("time"), notes: val("notes"), from: source() }) });
+      const out = await res.json(); return out.ok ? out.id : "";
+    } catch (err) { return ""; } finally { clearTimeout(timer); }
+  };
+  const send = async () => {
+    const email = val("reply") === "email", oops = $("#send-err"); let id = ""; oops.hidden = true;
+    if (SETTINGS.leads) { busy = true; next.disabled = true; next.textContent = "Sending"; id = await save(); busy = false; next.disabled = false; next.textContent = "Send my request"; }
+    if (!id && email) { oops.textContent = "We could not send your request. Check your connection and try again. Your answers are still here."; oops.hidden = false; return; }
+    const text = message().concat(id ? "Request: " + id : [], "I'll send my car photos here.").join("\n"), box = $("h2", done);
+    $("#summary").textContent = text; $("#send-wa").href = "https://wa.me/" + SETTINGS.whatsapp + "?text=" + encodeURIComponent(text);
+    box.textContent = id ? "We have your request" : "Now press send in WhatsApp";
+    $("#done-text").innerHTML = !id ? "Your message is ready. After you send it, attach four photos in the same chat. <strong>We don't have your request until you send it.</strong>"
+      : email ? "We will email you to ask for photos and send your price. Check your spam folder if you don't see it."
+      : "Send your photos on WhatsApp now for the quickest price. If you can't, we will message you there and ask for them.";
+    $("#done-ref").hidden = !id; $("#done-ref strong").textContent = id;
+    $("#send-wa span").textContent = id ? "Send photos on WhatsApp" : "Open WhatsApp";
+    $("#send-wa").hidden = $("#copy").hidden = $("#summary").hidden = email; $("#edit").hidden = !!id;
+    if (id) { try { sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
+    form.hidden = aside.hidden = true; done.hidden = false; box.focus({ preventScroll: true }); done.scrollIntoView({ block: "start" });
+  };
   $("#copy").addEventListener("click", async e => {
     try { await navigator.clipboard.writeText($("#summary").textContent); e.target.textContent = "Copied"; } catch (err) { e.target.textContent = "Select the text to copy it"; }
   });

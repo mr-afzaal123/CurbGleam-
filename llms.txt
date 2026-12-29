@@ -1,27 +1,32 @@
 # CurbGleam
 
-> Booking service for mobile car detailing in Houston, Texas. Independent local detailers carry out the work at the customer's home or office.
+> Booking service for mobile car detailing in Houston, Chicago, San Antonio, Austin and Tampa. Independent local detailers carry out the work at the customer's home or office.
 
 ## Key facts
-- Area: Houston, TX
+- Cities: Houston TX, Chicago IL, San Antonio TX, Austin TX, Tampa FL
 - Exterior washing: only where local rules allow it, checked for each address before booking
 - Interior detail: from $150 for a sedan or coupe
 - Interior and exterior detail: from $200 for a sedan or coupe
 - SUVs, trucks and vans: quoted from photos
 - Payment: to the detailer after the work is finished, no deposit
-- Contact: WhatsApp, through the quote page or the chat button on every page
+- Contact: the quote form or the WhatsApp button on every page
 
 ## Pages
-- [Mobile Car Detailing in Houston, TX](https://curbgleam.com/): Mobile car detailing at your home or office in Houston, TX. Interior from $150, interior and exterior from $200. Send photos and get one clear price.
+- [Mobile Car Detailing at Your Home or Office](https://curbgleam.com/): Mobile car detailing in Houston, Chicago, San Antonio, Austin and Tampa. Interior from $150, inside and out from $200. One clear price before you book.
+- [Cities We Cover for Mobile Car Detailing](https://curbgleam.com/cities.html): CurbGleam books mobile car detailing in Houston, Chicago, San Antonio, Austin and Tampa. Pick your city for prices, washing rules and local advice.
+- [Mobile Car Detailing in Chicago, IL](https://curbgleam.com/mobile-car-detailing-chicago-il.html): Mobile car detailing in Chicago, IL at your home, office or apartment. Interior from $150, interior and exterior from $200. Final price before you book.
+- [Mobile Car Detailing in San Antonio, TX](https://curbgleam.com/mobile-car-detailing-san-antonio-tx.html): Mobile car detailing in San Antonio, TX at your home, office or apartment. Interior from $150, interior and exterior from $200. Final price before you book.
+- [Mobile Car Detailing in Austin, TX](https://curbgleam.com/mobile-car-detailing-austin-tx.html): Mobile car detailing in Austin, TX at your home, office or apartment. Interior from $150, interior and exterior from $200. Final price before you book.
+- [Mobile Car Detailing in Tampa, FL](https://curbgleam.com/mobile-car-detailing-tampa-fl.html): Mobile car detailing in Tampa, FL at your home, office or apartment. Interior from $150, interior and exterior from $200. Final price before you book.
 - [Mobile Car Detailing in Houston, TX](https://curbgleam.com/mobile-car-detailing-houston-tx.html): Mobile car detailing in Houston, TX at your home, office or apartment. Interior from $150, interior and exterior from $200. Final price before you book.
-- [Interior Car Detailing at Your Home, From $150](https://curbgleam.com/interior-car-detailing.html): Mobile interior car detailing in Houston, TX from $150. Seats, carpets, dash, trunk and glass cleaned at your home, office or apartment.
-- [Full Car Detailing at Home, Inside & Out](https://curbgleam.com/full-car-detailing.html): Interior and exterior car detailing at your home in the Houston area. Sedans from $200. Hand wash, wheels, glass and a full cabin clean.
-- [Mobile Car Detailing Prices in Houston](https://curbgleam.com/pricing.html): Mobile car detailing prices in Houston, TX. Sedan interior from $150, interior and exterior from $200. SUVs and trucks quoted from photos.
-- [How Our Mobile Detailing Works](https://curbgleam.com/how-it-works.html): How to book mobile car detailing in Houston: tell us about the car, send photos, approve the price, and a local detailer comes to you.
-- [Mobile Car Detailing FAQ](https://curbgleam.com/faq.html): Answers about mobile car detailing in Houston, TX: prices, payment, how long it takes, water and power, stains, pet hair and photos.
-- [About CurbGleam](https://curbgleam.com/about.html): CurbGleam books mobile car detailing in Houston, TX. We agree one price with you, and an independent local detailer does the work.
-- [Get a Mobile Detailing Quote in Houston](https://curbgleam.com/get-a-quote.html): Get a mobile car detailing quote in Houston, TX. Answer four quick steps, send photos on WhatsApp and get a price before you book.
-- [Car Detailing Guides for Houston Drivers](https://curbgleam.com/guides.html): Plain guides to car detailing in Houston: local prices, interior or full detail, getting your car ready and how often to book.
+- [Interior Car Detailing at Your Home, From $150](https://curbgleam.com/interior-car-detailing.html): Mobile interior car detailing from $150. Seats, carpets, dash, trunk and glass cleaned at your home, office or apartment. Five US cities.
+- [Full Car Detailing at Home, Inside & Out](https://curbgleam.com/full-car-detailing.html): Interior and exterior car detailing at your home in Houston, Chicago, San Antonio, Austin or Tampa. Sedans from $200. Hand wash and full cabin clean.
+- [Mobile Car Detailing Prices](https://curbgleam.com/pricing.html): Mobile car detailing prices in all five of our cities. Sedan interior from $150, interior and exterior from $200. SUVs and trucks quoted from photos.
+- [How Our Mobile Detailing Works](https://curbgleam.com/how-it-works.html): How to book mobile car detailing: tell us about the car, send photos, approve the price, and a local detailer comes to you. No deposit.
+- [Mobile Car Detailing FAQ](https://curbgleam.com/faq.html): Answers about booking mobile car detailing: prices, payment, how long it takes, water and power, stains, pet hair and photos.
+- [About CurbGleam](https://curbgleam.com/about.html): CurbGleam books mobile car detailing in five US cities. We agree one price with you, and an independent local detailer does the work.
+- [Get a Mobile Car Detailing Quote](https://curbgleam.com/get-a-quote.html): Get a mobile car detailing quote in Houston, Chicago, San Antonio, Austin or Tampa. Four quick steps and one clear price before you book.
+- [Car Detailing Guides](https://curbgleam.com/guides.html): Plain guides to car detailing: interior or full detail, getting your car ready, how often to book, and what it costs in Houston.
 - [Mobile Car Detailing Cost in Houston, TX (2026)](https://curbgleam.com/guide-car-detailing-cost-houston.html): We compared prices from eight Houston-area mobile detailers. A sedan interior starts at $80 to $229, and interior and exterior at $185 to $260.
 - [Interior or Full Car Detail: Which Do You Need?](https://curbgleam.com/guide-interior-or-full-detail.html): Choose an interior detail if the paint looks fine and the cabin does not. Choose a full detail before a sale, lease return or after a road trip.
 - [How to Prepare Your Car for a Mobile Detailer](https://curbgleam.com/guide-prepare-for-mobile-detailing.html): Get ready for a mobile detailer in ten minutes: empty the car, clear space to open the doors, check HOA rules and point out any stains.
