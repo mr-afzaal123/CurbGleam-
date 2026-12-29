@@ -311,6 +311,14 @@ if (form) {
   back.addEventListener("click", () => show(at - 1));
   prog.forEach((b, k) => b.addEventListener("click", () => { if (k > at) { const bad = rules[at](); if (bad) return aim(bad); } show(k); }));
   form.addEventListener("input", refresh);
+  /* a ZIP code far from the chosen city gets a friendly note, but never blocks the request */
+  const AREAS = { Houston: /^77[0-57]/, Chicago: /^60[0-8]/, "San Antonio": /^78[0-2]/, Austin: /^78[679]/, Tampa: /^(33[5-7]|346)/ };
+  const zipNote = document.createElement("p"); zipNote.className = "zip-note"; zipNote.setAttribute("role", "status"); $("#zip").after(zipNote);
+  const nearby = () => {
+    const z = $("#zip").value.trim(), c = val("city");
+    zipNote.textContent = /^\d{5}/.test(z) && AREAS[c] && !AREAS[c].test(z) ? "This ZIP code does not look close to " + c + ". Please check it. You can still continue if it is right." : "";
+  };
+  form.addEventListener("input", nearby); nearby();
   const checkNumber = () => { detect(); refresh(); if (tel.value.trim()) fail("phone", phoneError()); };
   tel.addEventListener("change", checkNumber);
   tel.addEventListener("paste", () => setTimeout(checkNumber));

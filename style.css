@@ -402,3 +402,7 @@ main{overflow-x:clip}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 48px;max-width:none}.three h3{margin-top:0}.wide{max-width:78ch;margin:26px 0 0}
 @media (max-width:860px){.three{grid-template-columns:minmax(0,1fr)}}
 .dial{display:flex}.dial span{display:flex;align-items:center;justify-content:center;min-width:66px;padding:0 14px;background:#23262d;border:2px solid #4b505b;border-right:0;border-radius:10px 0 0 10px;color:#fff;font-size:1.05rem}.form .dial #phone{border-radius:0 10px 10px 0;min-width:0}.form #country{margin-bottom:16px}
+/* every heading: first letter of each word is a capital */
+h1,h2,h3,.guides a,.picker .figure,.picker legend,.live-price,.vac-done{text-transform:capitalize}
+.form #name{margin-bottom:26px}
+.zip-note{color:var(--lamp);margin:8px 0 0;font-size:.98rem}.zip-note:empty{margin:0}
